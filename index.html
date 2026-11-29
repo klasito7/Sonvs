@@ -241,10 +241,70 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const au=$('#au');
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 
+const cache={};
+const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+/* más artistas por género, para descubrir más allá de los conocidos */
+const MORE={
+rocknac:['Virus','Los Twist','Serú Girán','Pescado Rabioso','Almendra','Los Encargados','Soda Stereo','Miguel Mateos','Los Brujos','Turf','Catupecu Machu','Bersuit Vergarabat'],
+barrial:['Jóvenes Pordioseros','La 25','Pericos','Guasones','Salta La Banca','Cielo Razzo','Las Manos de Filippi','2 Minutos'],
+cumbia:['Los Wawancó','Amar Azul','Grupo Green','Los Lamas','Mala Fama','Supermerk2','Néstor en Bloque','La Base Musical','Leo Mattioli','Uriel Lozano','Karina'],
+rkt:['Alan Gómez','Ecko','Nahuel Vera','Mano Arriba','DT.Bilardo'],
+cuarteto:['Carlos Jiménez','Ulises Bueno','Sabroso','Chébere','Walter Olmos','Los Herrera'],
+traparg:['Lit Killah','Tiago PZK','María Becerra','Neo Pistea','Cazzu','Emilia','FMK','Lucho SSJ','Dillom','C.R.O'],
+indiearg:['Mi Amigo Invencible','Las Ligas Menores','Bándalos Chinos','Winona Riders','Él Mató a un Policía Motorizado','Fútbol Club Cielo','Clara Cava','Ainda Dúo','Valdés'],
+tango:['Roberto Goyeneche','Julio Sosa','Edmundo Rivero','Carlos Di Sarli','Francisco Canaro','Horacio Salgán','Orquesta Típica Fernández Fierro','Adriana Varela','Tanghetto','Narcotango','Otros Aires','Susana Rinaldi'],
+folklore:['Los Fronterizos','Horacio Guarany','Jorge Cafrune','Peteco Carabajal','Raly Barrionuevo','Los Manseros Santiagueños','Luciano Pereyra','Ramón Ayala','Bruno Arias'],
+reggaeton:['Tego Calderón','Nicky Jam','Myke Towers','Arcángel','Jhayco','Young Miko','Anuel AA'],
+salsa:['Oscar D\'León','Joe Arroyo','Eddie Palmieri','Gilberto Santa Rosa','La Sonora Ponceña','Ismael Rivera'],
+bachata:['Antony Santos','Frank Reyes','Raulín Rodríguez','Xtreme','Toby Love'],
+poplat:['Soda Stereo','Natalia Lafourcade','Carlos Vives','Reik','Jesse & Joy','Julieta Venegas','Kany García'],
+rockesp:['Los Bunkers','Zoé','Babasónicos','La Ley','Aterciopelados','Los Rodríguez','Molotov','Vetusta Morla'],
+mexa:['Grupo Firme','Christian Nodal','Fuerza Regida','Los Ángeles Azules','Chalino Sánchez','Banda MS'],
+brasil:['Elis Regina','Chico Buarque','Tim Maia','Os Mutantes','Djavan','Milton Nascimento','Gal Costa','Anitta'],
+flamenco:['Paco de Lucía','Diego El Cigala','Ketama','Vicente Amigo','Bambino','Enrique Morente'],
+rockclas:['The Doors','Jimi Hendrix','Cream','Eagles','Lynyrd Skynyrd','The Kinks','Dire Straits','Fleetwood Mac','The Police'],
+grunge:['Screaming Trees','Temple of the Dog','Silverchair','Hole','Mad Season'],
+punk:['Dead Kennedys','Misfits','Buzzcocks','Rancid','NOFX','Social Distortion','Attaque 77','Flema'],
+metal:['Motörhead','Dio','Helloween','Sepultura','Testament','Anthrax','Hermética','Malón','Kiss'],
+metalmod:['Deftones','Tool','Mastodon','Lamb of God','Trivium','Architects','Spiritbox','Ghost'],
+indie:['Vampire Weekend','Phoenix','The National','Foals','MGMT','Beach House','Mac DeMarco','The Smiths','Pixies'],
+shoegaze:['Ride','Lush','Deafheaven','God Is an Astronaut','This Will Destroy You','Beach House'],
+reggae:['Jimmy Cliff','Burning Spear','Steel Pulse','UB40','Black Uhuru','Nonpalidece','Chronixx'],
+ska:['Desmond Dekker','The Selecter','Bad Manners','Los Pericos','Sublime','Reel Big Fish','The Toasters'],
+pop:['Olivia Rodrigo','Doja Cat','Lady Gaga','Rihanna','Coldplay','Lorde','Charli xcx','Chappell Roan'],
+pop80:['Prince','Whitney Houston','The Police','Soft Cell','Pet Shop Boys','New Order','Erasure','Spandau Ballet','Roxette'],
+kpop:['BIGBANG','Red Velvet','EXO','ITZY','LE SSERAFIM','IVE','ATEEZ'],
+citypop:['Junko Yagami','Hiroshi Sato','Takako Mamiya','Meiko Nakahara','Tomoko Aran','Toshiki Kadomatsu'],
+synth:['Mitch Murder','Lazerhawk','Dance With the Dead','Waveshaper','Home','Power Glove','College'],
+hiphop:['Mac Miller','A$AP Rocky','Childish Gambino','Denzel Curry','JID','Joey Bada$$','Run the Jewels','MF DOOM'],
+rap90:['Mobb Deep','Ice Cube','A Tribe Called Quest','Gang Starr','DMX','Busta Rhymes','Cypress Hill','N.W.A'],
+phonk:['Kaito Shoma','MoonDeity','Pharmacist','SXMPRA','Dvrst','LXNGVX'],
+drill:['Chief Keef','King Von','Fivio Foreign','Dave','Unknown T','Morad'],
+rnb:['H.E.R.','Giveon','Summer Walker','Jhené Aiko','D\'Angelo','Erykah Badu','Lauryn Hill','Steve Lacy'],
+house:['Kerri Chandler','Frankie Knuckles','Duke Dumont','Peggy Gou','Dom Dolla','Kaytranada','Gorgon City'],
+techno:['Richie Hawtin','Jeff Mills','Nina Kraviz','Paula Temple','I Hate Models','Kobosil','999999999','Enrico Sangiuliano'],
+hardstyle:['Noisecontrollers','Frontliner','Atmozfears','Phuture Noize','Rebelion','Sefa','Warface','Angerfist'],
+dnb:['Goldie','Noisia','High Contrast','Camo & Krooked','Dimension','Calibre','LTJ Bukem','Bou'],
+dubstep:['Burial','Flux Pavilion','Doctor P','Svdden Death','Eptic','Bassnectar','Nero'],
+trance:['Ferry Corsten','Gareth Emery','Markus Schulz','ATB','Cosmic Gate','Andrew Rayel','Vini Vici','Infected Mushroom'],
+edm:['Zedd','Hardwell','Afrojack','Marshmello','Illenium','Porter Robinson','Madeon','Alan Walker'],
+lofi:['Joji','Saib','Kupla','Philanthrope','Elijah Who','Mndsgn'],
+ambient:['Stars of the Lid','Harold Budd','Jon Hopkins','Hiroshi Yoshimura','William Basinski','Biosphere','Nils Frahm'],
+jazz:['Charles Mingus','Dave Brubeck','Art Blakey','Sonny Rollins','Nina Simone','Kamasi Washington','Esperanza Spalding','Gato Barbieri'],
+soul:['Curtis Mayfield','Etta James','Bill Withers','Nina Simone','Leon Bridges','Sharon Jones & The Dap-Kings','Michael Kiwanuka'],
+funk:['Sly & The Family Stone','Prince','Rick James','Donna Summer','The Gap Band','Vulfpeck','Tom Misch'],
+blues:['Robert Johnson','John Lee Hooker','Etta James','Buddy Guy','Albert King','Joe Bonamassa','Memphis Blues'],
+afro:['Asake','Ayra Starr','Tiwa Savage','Angélique Kidjo','Ali Farka Touré','Black Coffee','Amaarae'],
+country:['Willie Nelson','Kacey Musgraves','Garth Brooks','Luke Combs','Tyler Childers','Sturgill Simpson'],
+folk:['Nick Drake','Joni Mitchell','Leonard Cohen','Sufjan Stevens','Phoebe Bridgers','José González','Violeta Parra'],
+clasica:['Claude Debussy','Erik Satie','Pyotr Ilyich Tchaikovsky','Sergei Rachmaninoff','Arvo Pärt','Max Richter','Philip Glass'],
+bso:['Vangelis','Howard Shore','Hildur Guðnadóttir','Trent Reznor & Atticus Ross','Ludwig Göransson','Yann Tiersen','Danny Elfman'],
+games:['Yoko Shimomura','Jesper Kyd','Darren Korb','Akira Yamaoka','Kow Otani','Marty O\'Donnell','Gareth Coker']
+};
 /* ---------- búsqueda en el catálogo de iTunes (JSONP con respaldo fetch) ---------- */
 let cbn=0;
 function itunes(term){
-  const base='https://itunes.apple.com/search?media=music&entity=song&limit=40&country=AR&term='+encodeURIComponent(term);
+  const base='https://itunes.apple.com/search?media=music&entity=song&attribute=artistTerm&limit=50&country=AR&term='+encodeURIComponent(term);
   return new Promise((res,rej)=>{
     const name='__sv'+(++cbn),sc=document.createElement('script');let done=false;
     const end=()=>{done=true;delete window[name];sc.remove()};
@@ -266,8 +326,10 @@ async function refill(){
   try{
     for(let tries=0;tries<4&&queue.length<6;tries++){
       const gid=pickGenre(),g=GM[gid];
-      const term=Math.random()<.3?g[3]:g[4][Math.random()*g[4].length|0];
-      let r=await itunes(term);
+      const seeds=g[4].concat(MORE[gid]||[]),term=seeds[Math.random()*seeds.length|0];
+      let r=cache[term]||(cache[term]=await itunes(term));
+      const key=norm(term).split(' ').sort((a,b)=>b.length-a.length)[0];
+      r=r.filter(t=>norm(t.artistName).includes(key));
       r=r.filter(t=>t.previewUrl&&t.kind==='song'&&!seen.has(t.trackId)&&!queue.some(q=>q.id===t.trackId));
       r.sort(()=>Math.random()-.5);
       const perArtist={},pick=[];
